@@ -274,6 +274,15 @@ html{min-height:calc(100% + env(safe-area-inset-top,0px))}
 #cliente .hero{order:0;flex:none;margin-top:auto}#cliente #cpvp{display:block;white-space:nowrap}
 #cliente .lema{margin:auto 0 0}
 #compartir{margin:auto auto 0;flex:none}#aviso{margin:-8px 0 auto}
+/* cabecera idéntica en las dos vistas */
+#taller header,#cliente header{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:10px;margin:0 0 14px;padding-left:0;padding-right:0;text-align:center}
+#taller header .logo,#cliente header .logo{width:auto;max-width:66%;height:min(118px,14vh);margin:0}
+#taller header h1,#cliente header h1{margin:0;font-size:clamp(22px,3.4vh,29px);line-height:1.05}
+#cliente header{margin-bottom:6px}
+/* bajo la tarjeta de precio: tres separaciones iguales (tarjeta, frase, botón, copyright) */
+#cliente .hero{margin-top:0}#cliente .lema{margin:auto 0 0}#compartir{margin:auto auto}
+#cliente:not([hidden]) ~ footer{padding-top:8px}
+#aviso{position:fixed;left:16px;right:16px;z-index:11;margin:0;pointer-events:none;bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}
 </style>
 <script>
 (()=>{
