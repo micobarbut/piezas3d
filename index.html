@@ -110,7 +110,7 @@ footer{margin-top:32px;text-align:center;color:var(--mut);font-size:13px}
 </div>
 <footer>© <span id="anio">2026</span> Mono Barbudo Creations</footer>
 </div>
-<nav class="dock" aria-label="Cambiar de versión"><b id="dp"></b><button type="button" id="v1" aria-pressed="true">Mi vista</button><button type="button" id="v2" aria-pressed="false">Vista cliente</button></nav>
+<nav class="dock" aria-label="Cambiar de versión"><button type="button" id="v1" aria-pressed="true">Mi vista</button><button type="button" id="v2" aria-pressed="false">Vista cliente</button></nav>
 <script>
 const MAT={PLA:[.20,.04],TPU:[.20,.03],PETG:[.23,.05],'ABS / ASA':[.28,.08],'PA / PC':[.30,.09]};
 function calc(d){
@@ -157,7 +157,7 @@ if(typeof document!=='undefined'){
     els.forEach(e=>d[e.id]=e.type==='checkbox'?e.checked:leer(e));
     const r=calc(d), tot=r.pvp*r.n, pz=r.n+(r.n===1?' pieza':' piezas');
     document.documentElement.style.setProperty('--m',mat.parentElement.style.getPropertyValue('--m'));
-    $('dp').textContent=$('pvp').textContent=$('cpvp').textContent=eur(r.pvp);
+    $('pvp').textContent=$('cpvp').textContent=eur(r.pvp);
     $('p1').textContent=pz+': '+eur(tot);$('p2').textContent='Ganas '+eur(tot-r.coste);
     $('p3').textContent=r.placas+(r.placas===1?' placa · ':' placas · ')+dec(r.th)+' h';
     $('p4').textContent='Filamento ≈ '+(r.g/1000).toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3})+' kg';
@@ -238,5 +238,15 @@ body::before{height:calc(env(safe-area-inset-top,0px) + 8px);background:color-mi
 addEventListener('scroll',()=>document.documentElement.classList.toggle('scrolled',scrollY>6),{passive:true});
 document.querySelectorAll('input[type=range]').forEach(r=>{const f=()=>r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%');r.addEventListener('input',f);f()});
 </script>
+<style id="ajustes">
+/* el color se desvanece antes del borde inferior: sin corte aunque iOS mida la pantalla más corta */
+.aura{-webkit-mask-image:linear-gradient(#000 55%,transparent 86%);mask-image:linear-gradient(#000 55%,transparent 86%)}
+/* difuminado superior real: capas de desenfoque creciente, sin tinte, máscara ni opacidad (que en iOS lo anulan) */
+body::before{display:none}
+#desenfoque{display:none}.scrolled #desenfoque{display:block}
+#desenfoque i{position:fixed;left:0;right:0;top:0;z-index:10;pointer-events:none;height:calc(env(safe-area-inset-top,0px) * var(--a));
+  -webkit-backdrop-filter:blur(var(--b));backdrop-filter:blur(var(--b))}
+</style>
+<div id="desenfoque" aria-hidden="true"><i style="--a:1.3;--b:1px"></i><i style="--a:1.15;--b:2px"></i><i style="--a:1;--b:4px"></i><i style="--a:.82;--b:8px"></i></div>
 </body>
 </html>
