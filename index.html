@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="es" data-theme="dark">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Piezas 3D">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0c0918">
+<meta name="theme-color" content="#0c0918" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f0fa" media="(prefers-color-scheme: light)">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
 <link rel="icon" type="image/png" href="favicon.png?v=3">
 <link rel="manifest" href="manifest.webmanifest">
@@ -191,6 +192,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #cliente .logo{width:min(230px,66%)}#cliente header{margin-bottom:14px}#cliente .hero{padding:22px 24px}
 #cliente .total{margin-top:14px;padding-top:12px}#cliente .lema{margin-top:18px;line-height:1.6;font-size:clamp(15px,4.6vw,19px)}
 footer{margin-top:20px}
+/* modo claro: franja oscura bajo la barra de estado para que la hora y la batería (en blanco) se lean */
+@media (prefers-color-scheme:light){
+  body::before{height:calc(env(safe-area-inset-top,0px) * 1.9);background:linear-gradient(#1a1234 0,#1a1234f0 35%,#1a1234b8 52%,#1a123470 68%,#1a123433 82%,#1a12340d 93%,#1a123400);
+    -webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask-image:none;mask-image:none}
+  body{padding-top:calc(env(safe-area-inset-top,0px) * 1.6 + 8px)}
+}
 </style>
 </body>
 </html>
