@@ -102,6 +102,7 @@ footer{margin-top:32px;text-align:center;color:var(--mut);font-size:13px}
 <section class="card" id="presup"><h2>Presupuestos guardados</h2>
 <label class="f"><span>Nombre o cliente</span><span class="box"><input class="pnom" type="text" maxlength="40" autocomplete="off" placeholder="Ej. Marta · figura dragón"></span></label>
 <button type="button" id="guardar" class="btn2 pri">Guardar este presupuesto</button><p id="pmsg" class="note" role="status"></p>
+<div class="copia"><button type="button" id="exportar" class="btn2">Guardar copia</button><button type="button" id="importar" class="btn2">Cargar copia</button><input type="file" class="pfile" accept=".json,application/json" hidden></div>
 <ul id="plist"></ul></section>
 </div>
 </main>
@@ -228,6 +229,37 @@ if(typeof document!=='undefined'){
   $('guardar').addEventListener('click',guardar);
   $('irguardar').addEventListener('click',()=>{$('presup').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>pn.focus({preventScroll:true}),350)});
   pn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();guardar()}});
+  // copia de seguridad: archivo .json que se puede guardar en iCloud Drive
+  const NOMB='Mono Barbudo presupuestos.json';
+  async function exportar(){
+    const L=leerP();if(!L.length){msg('No hay presupuestos que guardar.');return}
+    const f=new File([JSON.stringify({app:'p2s-presupuestos',v:1,items:L},null,1)],NOMB,{type:'application/json'});
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});msg('Copia lista. Elige "Guardar en Archivos" → iCloud Drive.');return}
+    }catch(e){if(e&&e.name==='AbortError')return}
+    const u=URL.createObjectURL(f), a=document.createElement('a');a.href=u;a.download=NOMB;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    msg('Archivo descargado.');
+  }
+  const txt=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  function limpio(q){
+    if(!q||typeof q!=='object'||!q.d||typeof q.d!=='object'||!(q.mat in MAT)||!['placa','figura'].includes(q.modo))return null;
+    const ids=new Set(els.map(e=>e.id)), d={};
+    for(const k of Object.keys(q.d))if(ids.has(k)&&['string','boolean'].includes(typeof q.d[k]))d[k]=typeof q.d[k]==='string'?q.d[k].slice(0,20):q.d[k];
+    const id=txt(q.id,20).replace(/[^a-z0-9]/gi,'');if(!id)return null;
+    return {id,nombre:txt(q.nombre,40)||'Sin nombre',fecha:txt(q.fecha,30),res:txt(q.res,80),d,mat:q.mat,modo:q.modo};
+  }
+  document.querySelector('.pfile').addEventListener('change',async ev=>{
+    const f=ev.target.files[0];ev.target.value='';if(!f)return;
+    try{
+      const j=JSON.parse(await f.text());
+      if(!j||j.app!=='p2s-presupuestos'||!Array.isArray(j.items))throw 0;
+      const L=leerP(), tiene=new Set(L.map(x=>x.id));let nuevos=0;
+      j.items.slice(0,500).map(limpio).filter(Boolean).forEach(q=>{if(!tiene.has(q.id)){L.push(q);tiene.add(q.id);nuevos++}});
+      localStorage.setItem(PK,JSON.stringify(L));pintar();
+      msg(nuevos?'Cargados '+nuevos+(nuevos===1?' presupuesto nuevo.':' presupuestos nuevos.'):'No había presupuestos nuevos: ya los tenías todos.');
+    }catch{msg('Ese archivo no es una copia de presupuestos válida.')}
+  });
+  $('exportar').addEventListener('click',exportar);$('importar').addEventListener('click',()=>document.querySelector('.pfile').click());
   pintar();
   run();
 }
@@ -345,10 +377,11 @@ html{min-height:calc(100% + env(safe-area-inset-top,0px))}
 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--fill);color:var(--fg);font:600 14px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
 .btn2.pri{background:var(--fg);color:var(--bg);border-color:transparent}
 .hero .btn2{margin-top:14px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)}
+.copia{display:flex;gap:8px;margin-top:10px}.copia .btn2{flex:1}
 #presup .f{display:block;margin-bottom:12px}#guardar{width:100%}#pmsg{min-height:1.2em;margin:10px 0 0}
 #plist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
 #plist li{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--fill)}
-#plist li>div:first-child{text-align:left;justify-items:start;display:grid;gap:2px;min-width:0;flex:1 1 150px}#plist b{overflow-wrap:anywhere}#plist span{color:var(--mut);font-size:13px}
+#plist li>div:first-child{text-align:left;justify-items:start;display:grid;gap:2px;min-width:0;flex:1 1 150px}#plist b{margin-left:0;overflow-wrap:anywhere}#plist span{color:var(--mut);font-size:13px}
 #plist .acc{display:flex;gap:8px}#plist .vacio{display:block;background:none;color:var(--mut);padding:4px 0}
 </style>
 <script>
