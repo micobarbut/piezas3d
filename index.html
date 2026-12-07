@@ -82,7 +82,7 @@ footer{margin-top:32px;text-align:center;color:var(--mut);font-size:13px}
 <main>
 <div class="stack">
 <div class="hero"><span class="soft porpieza">Precio por pieza</span><output class="price" id="pvp" aria-live="polite"></output>
-<div class="pills"><span id="p1"></span><span id="p2"></span><span id="p3"></span><span id="p4"></span></div></div>
+<div class="pills"><span id="p1"></span><span id="p2"></span><span id="p3"></span><span id="p4"></span></div><button type="button" id="irguardar" class="btn2">Guardar presupuesto</button></div>
 <section class="glass" id="coste"><h2>Coste del encargo</h2>
 <div class="ring"><svg viewBox="0 0 42 42" id="ring" aria-hidden="true"></svg><div><span id="rl"></span><b id="rv"></b><span id="rp"></span></div></div>
 <ul id="leg"></ul></section>
@@ -99,6 +99,10 @@ footer{margin-top:32px;text-align:center;color:var(--mut);font-size:13px}
 <div class="g"><label class="f" for="imp"><span>Precio de la impresora</span><span class="box"><input id="imp" type="text" inputmode="decimal" autocomplete="off" value="1200"><em>€</em></span></label><label class="f" for="vida"><span>Vida útil estimada</span><span class="box"><input id="vida" type="text" inputmode="decimal" autocomplete="off" value="5000"><em>h</em></span></label><label class="f" for="des"><span>Desgaste y recambios</span><span class="box"><input id="des" type="text" inputmode="decimal" autocomplete="off" value="0.1"><em>€/h</em></span></label><label class="f" for="fal"><span>Impresiones fallidas</span><span class="box"><input id="fal" type="text" inputmode="decimal" autocomplete="off" value="10"><em>%</em></span></label><label class="f" for="luz"><span>Precio de tu luz</span><span class="box"><input id="luz" type="text" inputmode="decimal" autocomplete="off" value="0.171"><em>€/kWh</em></span></label><label class="f" for="col"><span>Colchón de consumo</span><span class="box"><input id="col" type="text" inputmode="decimal" autocomplete="off" value="20"><em>%</em></span></label></div>
 <label class="sw"><input id="ams" type="checkbox">Sumar AMS 2 Pro alimentando (sin secar)</label>
 <p class="note">Vida útil, desgaste, fallos y consumo son estimaciones. El consumo está pensado para impresiones de 2 horas o más.</p></details>
+<section class="card" id="presup"><h2>Presupuestos guardados</h2>
+<label class="f"><span>Nombre o cliente</span><span class="box"><input class="pnom" type="text" maxlength="40" autocomplete="off" placeholder="Ej. Marta · figura dragón"></span></label>
+<button type="button" id="guardar" class="btn2 pri">Guardar este presupuesto</button><p id="pmsg" class="note" role="status"></p>
+<ul id="plist"></ul></section>
 </div>
 </main>
 </div>
@@ -185,6 +189,46 @@ if(typeof document!=='undefined'){
   $('v1').addEventListener('click',()=>view(false));$('v2').addEventListener('click',()=>view(true));
   [...els,...radios,...modos].forEach(e=>e.addEventListener('input',run));
   document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const i=$(b.dataset.s);i.value=Math.max(1,(parseInt(i.value)||1)+Number(b.dataset.d));run()}));
+  // presupuestos guardados (solo en este dispositivo)
+  const PK='p2s-presupuestos-v1', pn=document.querySelector('.pnom');
+  const leerP=()=>{try{const a=JSON.parse(localStorage.getItem(PK)||'[]');return Array.isArray(a)?a:[]}catch{return[]}};
+  let pbor=null;
+  function msg(t){$('pmsg').textContent=t}
+  function pintar(){
+    const L=leerP(), ul=$('plist');ul.textContent='';
+    if(!L.length){const li=document.createElement('li');li.className='vacio';li.textContent='Aún no has guardado ninguno.';ul.append(li);return}
+    L.forEach(q=>{
+      const li=document.createElement('li'), t=document.createElement('div'), b=document.createElement('b'), sm=document.createElement('span'), ac=document.createElement('div');
+      b.textContent=q.nombre;sm.textContent=q.res+' · '+q.fecha;t.append(b,sm);ac.className='acc';
+      const ab=document.createElement('button'), bo=document.createElement('button');
+      ab.type=bo.type='button';ab.className='btn2 pri';ab.textContent='Abrir';bo.className='btn2';bo.textContent=pbor===q.id?'¿Seguro? Toca otra vez':'Borrar';
+      ab.addEventListener('click',()=>abrir(q.id));bo.addEventListener('click',()=>borrar(q.id));
+      ac.append(ab,bo);li.append(t,ac);ul.append(li)});
+  }
+  function guardar(){
+    const mat=radios.find(r=>r.checked).value, modo=modos.find(r=>r.checked).value;
+    const d=Object.fromEntries(els.map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
+    const f=new Date(), fecha=f.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+    const nombre=pn.value.trim()||('Presupuesto '+f.toLocaleDateString('es-ES',{day:'numeric',month:'numeric'}));
+    const L=leerP();L.unshift({id:Date.now().toString(36),nombre,fecha,res:$('cn').textContent+' · '+$('ctot').textContent,d,mat,modo});
+    try{localStorage.setItem(PK,JSON.stringify(L));pn.value='';msg('Guardado: '+nombre+'.')}catch{msg('No se pudo guardar: el navegador no deja escribir datos.')}
+    pbor=null;pintar();
+  }
+  function abrir(id){
+    const q=leerP().find(x=>x.id===id);if(!q)return;
+    els.forEach(e=>{if(e.id in q.d)e.type==='checkbox'?e.checked=q.d[e.id]:e.value=q.d[e.id]});
+    radios.forEach(r=>r.checked=r.value===q.mat);modos.forEach(r=>r.checked=r.value===q.modo);
+    run();msg('Abierto: '+q.nombre+'. Los cambios no se guardan hasta que pulses Guardar.');scrollTo({top:0,behavior:'smooth'});
+  }
+  function borrar(id){
+    if(pbor!==id){pbor=id;pintar();return}
+    pbor=null;try{localStorage.setItem(PK,JSON.stringify(leerP().filter(x=>x.id!==id)))}catch{}
+    msg('Borrado.');pintar();
+  }
+  $('guardar').addEventListener('click',guardar);
+  $('irguardar').addEventListener('click',()=>{$('presup').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>pn.focus({preventScroll:true}),350)});
+  pn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();guardar()}});
+  pintar();
   run();
 }
 </script>
@@ -297,6 +341,15 @@ html{min-height:calc(100% + env(safe-area-inset-top,0px))}
 .modo span{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;border-radius:12px;text-align:center;font-size:13px;font-weight:600;cursor:pointer}
 .modo input:checked+span{background:var(--lg-sel);box-shadow:0 2px 8px rgba(0,0,0,.14)}.modo input:focus-visible+span{outline:2px solid var(--fg)}
 .s-placa[hidden],.s-figura[hidden]{display:none!important}
+/* presupuestos guardados */
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--fill);color:var(--fg);font:600 14px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
+.btn2.pri{background:var(--fg);color:var(--bg);border-color:transparent}
+.hero .btn2{margin-top:14px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.22)}
+#presup .f{display:block;margin-bottom:12px}#guardar{width:100%}#pmsg{min-height:1.2em;margin:10px 0 0}
+#plist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+#plist li{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--fill)}
+#plist li>div:first-child{text-align:left;justify-items:start;display:grid;gap:2px;min-width:0;flex:1 1 150px}#plist b{overflow-wrap:anywhere}#plist span{color:var(--mut);font-size:13px}
+#plist .acc{display:flex;gap:8px}#plist .vacio{display:block;background:none;color:var(--mut);padding:4px 0}
 </style>
 <script>
 (()=>{
